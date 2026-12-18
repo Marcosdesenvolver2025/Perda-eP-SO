@@ -75,8 +75,8 @@ android {
         applicationId = appId
         minSdk = 29
         targetSdk = 36
-        versionCode = 44
-        versionName = "3.5.0"
+        versionCode = 45
+        versionName = "3.5.1"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${readWebClientId()}\"")
         buildConfigField("boolean", "FIREBASE_CONFIGURED", (firebaseClient != null).toString())
         // Só para gerar as capturas da loja (gradle -Pmusibox.shots=true); o app publicado sempre sai com false

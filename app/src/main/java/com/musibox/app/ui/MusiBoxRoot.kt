@@ -30,6 +30,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -157,9 +159,39 @@ fun MusiBoxRoot(startOnboarding: Boolean, navRequests: Flow<String>) {
 
     val onMain by androidx.compose.runtime.rememberUpdatedState(route == Routes.MAIN)
 
+    // Barra de baixo que some ao rolar a tela para ver mais (como no C6 Bank) e volta ao rolar de volta
+    var barVisible by remember { mutableStateOf(true) }
+    val hideThreshold = with(density) { 18.dp.toPx() }
+    val hideOnScroll = remember(hideThreshold) {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            private var acc = 0f
+            override fun onPreScroll(
+                available: androidx.compose.ui.geometry.Offset,
+                source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+            ): androidx.compose.ui.geometry.Offset {
+                val dy = available.y
+                if (dy != 0f) {
+                    if ((dy < 0f) != (acc < 0f)) acc = 0f
+                    acc += dy
+                    if (acc < -hideThreshold) barVisible = false else if (acc > hideThreshold) barVisible = true
+                }
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
+    // Ao trocar de aba ou de tela, a barra volta a aparecer
+    LaunchedEffect(route, pagerState.currentPage) { barVisible = true }
+    val barHide by androidx.compose.animation.core.animateFloatAsState(
+        if (barVisible || !showBottom) 0f else 1f,
+        tween(260),
+        label = "barHide",
+    )
+    // O mini player fica só na aba Música (some no Navegador, Temas e Mais)
+    val onMusicTab by remember { derivedStateOf { pagerState.currentPage == MainTabs.HOME } }
+
     CompositionLocalProvider(LocalSnackbar provides snackbar, LocalBottomBarSpace provides (if (showBottom) overlayHeight else 0.dp)) {
         com.musibox.app.ui.library.SongDeleteHost()
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
         Box(Modifier.fillMaxSize().then(if (showBottom) Modifier.hazeSource(hazeState) else Modifier)) {
         // Na página do navegador, o fundo vira o papel de parede do navegador (troca durante o deslize)
         SpaceBackdrop(browserAmount = {
@@ -288,17 +320,33 @@ fun MusiBoxRoot(startOnboarding: Boolean, navRequests: Flow<String>) {
                 val off = (pagerState.currentPage - MainTabs.HOME) + pagerState.currentPageOffsetFraction
                 (1f - kotlin.math.abs(off)).coerceIn(0f, 1f)
             }
+            // Quanto o mini player desce quando a barra some (fica logo acima da barra de gestos)
+            val miniShift = with(density) { (FloatingBar.Height + 6.dp + FloatingBar.BottomGap - 8.dp).toPx() }
+            // A barra desce até sair toda da tela (com a sombra)
+            val barShift = with(density) {
+                (FloatingBar.Height + FloatingBar.BottomGap + 24.dp).toPx() + WindowInsets.navigationBars.getBottom(this)
+            }
+            val miniHere = showMini && onMusicTab
             val showBlur by remember { derivedStateOf { musicAmount() > 0.01f } }
             if (showBlur) {
-                BottomFadeBlur(hazeState, height = overlayHeight + 34.dp, alpha = musicAmount, modifier = Modifier.align(Alignment.BottomCenter))
+                BottomFadeBlur(
+                    hazeState,
+                    height = overlayHeight + 34.dp,
+                    alpha = musicAmount,
+                    modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { translationY = barHide * miniShift },
+                )
             }
             // Com o mini player aberto, o rodapé ganha um fundo na cor do tema: nada da lista aparece entre o player e a barra
-            if (showMini) {
+            if (miniHere) {
                 val tb = com.musibox.app.themes.AppTheme.themeBg
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .graphicsLayer {
+                            translationY = barHide * miniShift
+                            alpha = musicAmount()
+                        }
                         .height(overlayHeight + 28.dp)
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -316,13 +364,23 @@ fun MusiBoxRoot(startOnboarding: Boolean, navRequests: Flow<String>) {
                     .onSizeChanged { overlayHeight = with(density) { it.height.toDp() } },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AnimatedVisibility(showMini, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-                    Column {
+                AnimatedVisibility(miniHere, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                    Column(
+                        Modifier.graphicsLayer {
+                            translationY = barHide * miniShift
+                            alpha = musicAmount()
+                        },
+                    ) {
                         miniPlayer()
                         Spacer(Modifier.height(6.dp))
                     }
                 }
-                FloatingNavBar(pagerState.targetPage, hazeState, onSelect = { page -> rootScope.launch { pagerState.animateScrollToPage(page) } })
+                FloatingNavBar(
+                    pagerState.targetPage,
+                    hazeState,
+                    onSelect = { page -> rootScope.launch { pagerState.animateScrollToPage(page) } },
+                    modifier = Modifier.graphicsLayer { translationY = barHide * barShift },
+                )
                 Spacer(Modifier.navigationBarsPadding().height(FloatingBar.BottomGap))
             }
         }

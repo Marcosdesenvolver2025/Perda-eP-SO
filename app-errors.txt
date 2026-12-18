@@ -1,0 +1,60 @@
+12-18 02:58:21.369   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.369   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.369   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.369   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.369   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.369   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.370   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.371   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.372   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.373   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.373   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.373   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.373   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.373   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:21.373   520   619 W InputDispatcher: Not creating InputTarget for 62dd107 br.com.musibox/com.musibox.app.LauncherDefault, no input channel
+12-18 02:58:37.089  1012  1012 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): br.com.musibox tried to update with no new data
+12-18 02:58:37.103  1012  1012 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): br.com.musibox tried to update with no new data
+12-18 02:58:53.789   520   989 W InputManager-JNI: Input channel object '4bf1879 br.com.musibox/com.musibox.app.LauncherDefault (client)' was disposed without first being removed with the input manager!
+12-18 02:59:16.675   520   537 W ziparchive: Unable to open '/data/app/~~qIbaCYkpq9qafWoOYAkjnw==/br.com.musibox-pgIAyM-h0gZVPaGclJKmXQ==/base.dm': No such file or directory
+12-18 02:59:16.790   520  2528 W InputManager-JNI: Input channel object '33aa7f4 Splash Screen br.com.musibox (client)' was disposed without first being removed with the input manager!
+12-18 02:59:28.384  4004  4011 W br.com.musibox: Cleared Reference was only reachable from finalizer (only reported once)
+12-18 03:00:27.782  4004  7161 W br.com.musibox: No such thread id for suspend: 18
+12-18 03:00:59.635   520   816 W InputManager-JNI: Input channel object '6f064de br.com.musibox/com.musibox.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-18 03:02:20.384   520   537 W ziparchive: Unable to open '/data/app/~~qIbaCYkpq9qafWoOYAkjnw==/br.com.musibox-pgIAyM-h0gZVPaGclJKmXQ==/base.dm': No such file or directory
+12-18 03:02:20.447   520  2224 W InputManager-JNI: Input channel object 'f83367 Splash Screen br.com.musibox (client)' was disposed without first being removed with the input manager!

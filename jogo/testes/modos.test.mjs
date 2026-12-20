@@ -62,7 +62,10 @@ test('todo modo monta, com relógio e largada válidos', () => {
       const { missao } = montar(modo, semente);
       const onde = `${modo}/${semente}`;
       assert.ok(missao.mundo, `${onde}: sem mundo`);
-      assert.ok(missao.tempoLimite >= 30 && missao.tempoLimite <= 150,
+      // O exame da autoescola é o único que não é corrida: são seis etapas, com
+      // baliza e percurso, e apressar o aluno é justamente o que não se quer.
+      const tetoDoRelogio = FICHA_DOS_MODOS[modo].exame ? 420 : 150;
+      assert.ok(missao.tempoLimite >= 30 && missao.tempoLimite <= tetoDoRelogio,
         `${onde}: relógio de ${missao.tempoLimite}s`);
       assert.equal(missao.pontuacao, 0, `${onde}: já começa com ponto`);
       assert.ok(Number.isFinite(missao.mundo.inicio.x)

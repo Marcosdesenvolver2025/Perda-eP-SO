@@ -51,3 +51,7 @@ Thumbs.db
 # python
 __pycache__/
 *.pyc
+
+# capturas de tela tiradas para conferir o visual — não são do jogo, são do
+# processo de trabalho, e pesam dois megabytes cada
+jogo/capturas/

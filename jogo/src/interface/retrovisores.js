@@ -47,7 +47,10 @@ const ALCANCE = 95;
 const RESOLUCAO = {
   alta: { central: [340, 92], porta: [176, 200] },
   media: { central: [236, 64], porta: [124, 142] },
-  baixa: null,
+  // Espelho apagado não é "modo econômico": é a manobra sem a ferramenta da
+  // manobra. Em qualidade baixa ele continua vivo, em meia resolução e com
+  // metade da cadência — perto de um oitavo do custo do nível alto.
+  baixa: { central: [168, 46], porta: [88, 100] },
 };
 
 const ORDEM = ['central', 'esquerdo', 'direito'];
@@ -69,6 +72,7 @@ export class Retrovisores {
     this.camera = criarCamera();
     this.vez = 0;
     this.ligados = false;
+    this.pulandoQuadro = false;
   }
 
   /**
@@ -81,6 +85,14 @@ export class Retrovisores {
       ? RESOLUCAO.alta : RESOLUCAO[qualidade];
     this.ligados = !!resolucao && !!arranjo.retrovisores;
     if (!this.ligados) return;
+
+    // Em qualidade baixa, um quadro sim, um não: os três continuam colados na
+    // moldura (a imagem do rodízio anterior fica lá), só se refazem mais
+    // devagar. Dez atualizações por segundo ainda é espelho.
+    if (qualidade === 'baixa') {
+      this.pulandoQuadro = !this.pulandoQuadro;
+      if (this.pulandoQuadro) return;
+    }
 
     // Um por quadro, em rodízio. A 60 quadros cada espelho se refaz 20 vezes
     // por segundo — mais do que o olho pede de uma imagem de 2 cm de tela, e um

@@ -81,15 +81,22 @@ export class Telas {
     for (const id of LISTA_MODOS) {
       const m = FICHA_DOS_MODOS[id];
       const recorde = (progresso.recordes && progresso.recordes[id]) || 0;
+      // No exame o "recorde" é a carteira: quantas estrelas a prova rendeu.
+      // "Recorde 3" não quer dizer nada num exame — "carteira tirada" quer.
+      const linhaDoRecorde = m.exame
+        ? (recorde
+          ? `carteira tirada · <strong>${'★'.repeat(recorde)}</strong>`
+          : 'carteira não tirada')
+        : (recorde
+          ? `recorde <strong>${recorde.toLocaleString('pt-BR')}</strong>`
+          : 'sem recorde ainda');
       const cartao = elemento('article', 'cartao cartao--modo');
       cartao.style.setProperty('--cor-modo', m.cor);
       cartao.insertAdjacentHTML('beforeend', `
         <div class="modo__selo">${selosDeModo(id)}</div>
         <h3>${m.nome}</h3>
         <p class="cartao__texto">${m.resumo}</p>
-        <p class="modo__recorde">${recorde
-    ? `recorde <strong>${recorde.toLocaleString('pt-BR')}</strong>`
-    : 'sem recorde ainda'}</p>
+        <p class="modo__recorde">${linhaDoRecorde}</p>
         <p class="cartao__volante-nome">💡 ${m.dica}</p>
       `);
       const acoesCartao = elemento('div', 'cartao__acoes');
@@ -194,16 +201,27 @@ export class Telas {
     const estrelas = [0, 1, 2].map((i) => `<span class="${i < resultado.estrelas ? 'cheia' : ''}">★</span>`).join('');
     const modo = resultado.modo ? FICHA_DOS_MODOS[resultado.modo] : null;
 
-    no.innerHTML = `
-      <p class="olho">${modo ? modo.nome.toLowerCase() : resultado.sucesso ? 'serviço entregue' : 'não deu'}</p>
-      ${modo ? `
-        <div class="placar__numero" style="--cor-modo:${modo.cor}">
+    // O exame não tem placar: tem veredito. Um "0 pontos" gigante na tela de
+    // quem acabou de ser aprovado seria a informação errada no lugar nobre.
+    const placar = modo && modo.exame
+      ? `
+        <div class="placar__numero" style="--cor-modo:${resultado.sucesso ? '#35c46a' : '#ff5b4a'}">
+          <strong>${resultado.sucesso ? 'APROVADO' : 'REPROVADO'}</strong><span>no exame</span>
+        </div>
+        <p class="placar__anterior">${resultado.motivo}</p>
+      `
+      : `
+        <div class="placar__numero" style="--cor-modo:${modo ? modo.cor : '#fff'}">
           <strong>${resultado.pontos.toLocaleString('pt-BR')}</strong><span>pontos</span>
         </div>
         ${extra.recorde
     ? '<p class="placar__recorde">RECORDE NOVO</p>'
     : `<p class="placar__anterior">recorde: ${(extra.anterior || 0).toLocaleString('pt-BR')}</p>`}
-      ` : `<h2>${resultado.motivo}</h2>`}
+      `;
+
+    no.innerHTML = `
+      <p class="olho">${modo ? modo.nome.toLowerCase() : resultado.sucesso ? 'serviço entregue' : 'não deu'}</p>
+      ${modo ? placar : `<h2>${resultado.motivo}</h2>`}
       <div class="estrelas">${estrelas}</div>
       <ul class="placar">
         ${resultado.linhas.map((l) => `
@@ -545,6 +563,17 @@ function selosDeModo(id) {
         stroke="currentColor" stroke-width="2.4" stroke-dasharray="5 4"/>
       <path d="M19 33V15h7a6 6 0 0 1 0 12h-7" fill="none"
         stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  if (id === 'autoescola') {
+    // Um volante visto de frente: aro, cubo e três raios. É o selo do exame
+    // porque o exame é sobre o volante, não sobre o cronômetro.
+    return `${abre}
+      <circle cx="24" cy="24" r="21" fill="currentColor" opacity="0.18"/>
+      <circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="3.2"/>
+      <circle cx="24" cy="24" r="4.4" fill="currentColor"/>
+      <path d="M24 28.4V38M10.8 19.2 19.9 22.5M37.2 19.2 28.1 22.5" fill="none"
+        stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
     </svg>`;
   }
   if (id === 'rapido') {

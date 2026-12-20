@@ -28,10 +28,23 @@ import { LISTA_CLIMAS } from './clima.js';
 import { dentroDe, encaixe } from './colisao.js';
 import { CARROS } from './carros.js';
 import { construirCarro } from '../motor/modelos.js';
+import {
+  montarAutoescola, andarAutoescola, avaliarAutoescola, alvoDaAutoescola,
+} from './autoescola.js';
 
-export const LISTA_MODOS = ['estacionamento', 'rapido', 'drift'];
+export const LISTA_MODOS = ['autoescola', 'estacionamento', 'rapido', 'drift'];
 
 export const FICHA_DOS_MODOS = {
+  autoescola: {
+    id: 'autoescola',
+    nome: 'Autoescola',
+    resumo: 'O exame de direção, passo a passo. Cinto, arrancada, baliza, percurso.',
+    dica: 'Não é corrida. Conta falta, não ponto: uma grave ainda passa, duas reprovam.',
+    unidade: 'faltas',
+    cor: '#9b7fff',
+    tempoInicial: 300,
+    exame: true,
+  },
   estacionamento: {
     id: 'estacionamento',
     nome: 'Estacionamento',
@@ -103,7 +116,12 @@ export function montarModo(descritor, modeloCarro) {
   const sortear = criarSorteio(descritor.semente ^ 0x51c7);
   const ficha = FICHA_DOS_MODOS[descritor.modo];
 
-  const mundo = descritor.modo === 'estacionamento'
+  // A autoescola corre num bairro de ruas, sem pátio: o exame é uma pista de
+  // prova montada numa rua só, e um estacionamento no meio do caminho só
+  // tiraria rua do percurso.
+  const mundo = descritor.modo === 'autoescola'
+    ? gerarMundo(descritor.semente, { cenario: descritor.cenario, metros: 170 })
+    : descritor.modo === 'estacionamento'
     ? gerarMundo(descritor.semente, {
       cenario: descritor.cenario,
       estacionamento: { larguraVaga: 2.75, comprimentoVaga: 5.4 },
@@ -137,7 +155,8 @@ export function montarModo(descritor, modeloCarro) {
     tempoGanho: 0,
   };
 
-  if (descritor.modo === 'estacionamento') montarEstacionamentoArcade(missao, sortear, modeloCarro);
+  if (descritor.modo === 'autoescola') montarAutoescola(missao, sortear, modeloCarro);
+  else if (descritor.modo === 'estacionamento') montarEstacionamentoArcade(missao, sortear, modeloCarro);
   else if (descritor.modo === 'rapido') montarRapido(missao, sortear);
   else montarDrift(missao, sortear);
 
@@ -273,6 +292,10 @@ function montarDrift(missao) {
 export function andarModo(partida, dt) {
   const missao = partida.missao;
   const carro = partida.carro;
+
+  // A autoescola é um exame, não uma partida de placar: ela tem o próprio
+  // relógio, a própria derrota e as próprias faltas. Sai na frente de tudo.
+  if (missao.descritor.modo === 'autoescola') return andarAutoescola(partida, missao, dt);
 
   missao.tempoRestante = missao.tempoLimite - partida.tempo;
   if (missao.tempoRestante <= 0) return fechar(missao, 'Acabou o tempo.');
@@ -525,6 +548,7 @@ const MARCAS = {
 
 export function avaliarModo(partida) {
   const missao = partida.missao;
+  if (missao.descritor.modo === 'autoescola') return avaliarAutoescola(partida);
   const modo = FICHA_DOS_MODOS[missao.descritor.modo];
   const pontos = Math.round(missao.pontuacao);
   const marcas = MARCAS[missao.descritor.modo];
@@ -585,6 +609,7 @@ export function avaliarModo(partida) {
  * metros não ajuda ninguém — atrapalha, porque tapa a curva.
  */
 export function alvoDoModo(missao) {
+  if (missao.descritor.modo === 'autoescola') return alvoDaAutoescola(missao);
   if (missao.descritor.modo === 'estacionamento') return missao.vagaAlvo || null;
   return null;
 }

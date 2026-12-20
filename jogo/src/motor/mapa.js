@@ -657,14 +657,26 @@ export function pintarVaga(ctx, vaga, cor, espessura = 0.12) {
   ctx.restore();
 }
 
+/**
+ * As cores de marca de chão. Verde é "é aqui que você tem que encaixar"; as
+ * outras existem porque a autoescola tem TRÊS marcas na mesma rua e a pessoa
+ * precisa saber qual é qual pelo texto da instrução: "pare na marca azul".
+ */
+const TINTAS = {
+  verde: { miolo: 'rgba(78,214,132,0.26)', seta: 'rgba(120,240,165,0.45)', risco: 0x6cf09a },
+  azul: { miolo: 'rgba(90,170,255,0.26)', seta: 'rgba(150,205,255,0.45)', risco: 0x7fc4ff },
+  laranja: { miolo: 'rgba(255,160,70,0.24)', seta: 'rgba(255,195,130,0.42)', risco: 0xffb562 },
+};
+
 export function destacarVaga(ctx, vaga) {
+  const tinta = TINTAS[vaga.tinta] || TINTAS.verde;
   ctx.save();
   ctx.translate(vaga.x, vaga.z);
   ctx.rotate(-vaga.angulo);
-  ctx.fillStyle = 'rgba(78,214,132,0.26)';
+  ctx.fillStyle = tinta.miolo;
   ctx.fillRect(-vaga.largura / 2, -vaga.comprimento / 2, vaga.largura, vaga.comprimento);
   // Um chevron apontando para o fundo da vaga, indicando o lado de entrar.
-  ctx.fillStyle = 'rgba(120,240,165,0.45)';
+  ctx.fillStyle = tinta.seta;
   ctx.beginPath();
   ctx.moveTo(0, -vaga.comprimento * 0.30);
   ctx.lineTo(vaga.largura * 0.28, vaga.comprimento * 0.02);
@@ -672,7 +684,7 @@ export function destacarVaga(ctx, vaga) {
   ctx.closePath();
   ctx.fill();
   ctx.restore();
-  pintarVaga(ctx, vaga, 0x6cf09a, 0.20);
+  pintarVaga(ctx, vaga, tinta.risco, 0.20);
 }
 
 function desgaste(ctx, mundo, sortear) {

@@ -49,6 +49,22 @@ export class Entrada {
     this.areaCamera = null;
     this.areaPausa = null;
     this.areasCambio = { P: null, R: null, N: null, D: null };
+    // O botão que só existe quando a missão pede uma confirmação — o cinto da
+    // autoescola, por exemplo. É um ATO, como a troca de marcha: fica guardado
+    // até alguém consumir, e some.
+    this.areaExame = null;
+    this.exameTocado = false;
+
+    /**
+     * A alavanca se vira sozinha?
+     *
+     * Nos modos de placar sim: parar no freio engata a ré, pisar no acelerador
+     * tira do P. É a conveniência que faz uma manobra de dez segundos não virar
+     * um exercício de alavanca. No EXAME ela é desligada — ali a alavanca é a
+     * matéria da prova, e uma marcha que muda sozinha ensinaria o contrário do
+     * que a autoescola ensina.
+     */
+    this.trocaAutomatica = true;
 
     this.ponteiros = new Map();
     this.arrasto = null;
@@ -69,6 +85,7 @@ export class Entrada {
       this.teclas.add(k);
       if (k === 'c') this.pedeCamera = true;
       if (k === 'escape' || k === 'p') this.pedePausa = true;
+      if (k === 'enter') this.exameTocado = true;
       if (k === 'x' || k === 'e') this.trocaPendente = 1;
       if (k === 'z' || k === 'q') this.trocaPendente = -1;
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
@@ -109,6 +126,7 @@ export class Entrada {
       if (alvo === 'desce-marcha') this.trocaPendente = -1;
       if (alvo === 'camera') this.pedeCamera = true;
       if (alvo === 'pausa') this.pedePausa = true;
+      if (alvo === 'exame') this.exameTocado = true;
       e.preventDefault();
     });
 
@@ -145,6 +163,10 @@ export class Entrada {
     const dentro = (area) => area
       && p.x >= area.x && p.x <= area.x + area.largura
       && p.y >= area.y && p.y <= area.y + area.altura;
+
+    // O botão da missão vem antes de tudo: ele aparece no meio da tela, por
+    // cima dos controles, e é o único que a missão está esperando naquela hora.
+    if (dentro(this.areaExame)) return 'exame';
 
     // A alavanca vem ANTES do volante: a coluna P R N D fica encostada nele, e
     // o raio generoso do volante engolia o toque no D se viesse depois.
@@ -184,6 +206,13 @@ export class Entrada {
     if (andando && (posicao === 'R' || posicao === 'P')) return false;
     this.cambioPosicao = posicao;
     return true;
+  }
+
+  /** Devolve se o botão da missão foi tocado e esquece. */
+  consumirExame() {
+    const v = this.exameTocado;
+    this.exameTocado = false;
+    return v;
   }
 
   /** Devolve -1, 0 ou +1 e esquece — quem chama é quem aplica. */
@@ -238,7 +267,9 @@ export class Entrada {
     // parado na ré com o pé no acelerador, volta para frente. A alavanca anda
     // junto, senão a coluna P R N D mostra D com o carro indo para trás.
     const parado = !carro || Math.abs(carro.vx) < 0.4;
-    if (parado && freando && !acelerando) {
+    if (!this.trocaAutomatica) {
+      this.tempoFreioParado = 0;
+    } else if (parado && freando && !acelerando) {
       this.tempoFreioParado += dt;
       if (this.tempoFreioParado > 0.45 && this.cambioPosicao === 'D') {
         this.cambioPosicao = 'R';
@@ -247,13 +278,15 @@ export class Entrada {
     } else {
       this.tempoFreioParado = 0;
     }
-    if (parado && acelerando && this.cambioPosicao === 'R' && !freando) {
-      this.cambioPosicao = 'D';
-    }
-    // Sair do P ou do N basta pisar no acelerador: ninguém quer descobrir
-    // sozinho que o carro não anda porque a alavanca ficou no N.
-    if (acelerando && (this.cambioPosicao === 'P' || this.cambioPosicao === 'N')) {
-      this.cambioPosicao = 'D';
+    if (this.trocaAutomatica) {
+      if (parado && acelerando && this.cambioPosicao === 'R' && !freando) {
+        this.cambioPosicao = 'D';
+      }
+      // Sair do P ou do N basta pisar no acelerador: ninguém quer descobrir
+      // sozinho que o carro não anda porque a alavanca ficou no N.
+      if (acelerando && (this.cambioPosicao === 'P' || this.cambioPosicao === 'N')) {
+        this.cambioPosicao = 'D';
+      }
     }
 
     c.sentido = this.cambioPosicao === 'R' ? -1 : 1;
@@ -287,6 +320,9 @@ export class Entrada {
     this.comandos.neutro = false;
     this.cambioPosicao = 'D';
     this.trocaPendente = 0;
+    this.exameTocado = false;
+    this.areaExame = null;
+    this.trocaAutomatica = true;
     this.ponteiros.clear();
     this.arrasto = null;
   }

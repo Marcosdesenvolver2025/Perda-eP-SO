@@ -234,6 +234,15 @@ class Jogo {
       this.telas.esconder();
       this.estado = 'correndo';
       this.entrada.zerar();
+      // Depois do `zerar`, que devolve a alavanca ao padrão: no exame ela não
+      // se mexe sozinha (pôr em D, engatar a ré na baliza e travar no P são a
+      // prova, não conforto) e o carro começa travado no P, como um carro
+      // parado de verdade — é isso que dá sentido à primeira etapa.
+      if (this.partida.missao.etapas) {
+        this.entrada.trocaAutomatica = false;
+        this.entrada.cambioPosicao = 'P';
+        this.partida.cambioPosicao = 'P';
+      }
       this.ultimo = performance.now();
       this.acumulado = 0;
       this.hud.recado(descritor.titulo.toUpperCase(),
@@ -314,6 +323,8 @@ class Jogo {
       foraDaPista: 0,
       piso: 'asfalto',
       cambioPosicao: 'D',
+      comandosDoQuadro: this.entrada.comandos,
+      exameTocado: false,
       estatisticas: { batidas: 0, forcaMaxima: 0, tempoNoAr: 0 },
     };
   }
@@ -405,6 +416,11 @@ class Jogo {
       gestoDeAlavanca(carro, this.entrada.cambioPosicao);
     }
     p.cambioPosicao = this.entrada.cambioPosicao;
+    // O que a missão precisa saber da entrada sem enxergar a entrada: os
+    // comandos do quadro (o freio de mão, por exemplo, que o examinador da
+    // autoescola vigia) e o toque no botão que a própria missão pediu.
+    p.comandosDoQuadro = comandos;
+    p.exameTocado = this.entrada.consumirExame();
     p.piso = pisoEm(p.mundo, carro.x, carro.z);
     const foraDoAsfalto = p.piso !== 'asfalto' && p.piso !== 'calcada';
     p.foraDaPista = foraDoAsfalto && Math.abs(carro.vx) > 2
@@ -512,6 +528,11 @@ class Jogo {
     } else if (evento.tipo === 'aviso') {
       this.som.nota(200, 0.16, 'sawtooth', 0.1);
       this.hud.recado(evento.texto, evento.cor || '#e8563a', 1.2);
+    } else if (evento.tipo === 'etapa') {
+      // Etapa vencida no exame: um bipe e o nome da PRÓXIMA, para a pessoa
+      // saber que passou sem ter que reler o cartão no meio da manobra.
+      this.som.ponto();
+      this.hud.recado(evento.etapa.toUpperCase(), '#7fd1ff', 1.8);
     } else if (evento.tipo === 'vitoria') {
       this.terminar(true);
     } else if (evento.tipo === 'derrota') {

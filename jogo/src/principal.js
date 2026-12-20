@@ -38,6 +38,7 @@ import { Entrada } from './nucleo/entrada.js';
 import { limitar, criarSorteio, entre, TAU, corTexto } from './nucleo/matematica.js';
 import { Hud } from './interface/hud.js';
 import { desenharCabine } from './interface/cabine.js';
+import { Retrovisores } from './interface/retrovisores.js';
 import { Telas } from './interface/telas.js';
 
 const PASSO_FISICO = 1 / 120;
@@ -57,6 +58,7 @@ class Jogo {
     this.ceu = new Ceu();
     this.terreno = new Terreno();
     this.cena = new Cena();
+    this.retrovisores = new Retrovisores();
 
     this.estado = 'menu';
     this.partida = null;
@@ -658,9 +660,58 @@ class Jogo {
     } : null;
     this.terreno.desenhar(ctx, camera, p.mapa, ambiente, farois);
 
+    const { instancias, sombras, luzes } = this.montarQuadro(p, camera, ambiente);
+
+    desenharSombras(ctx, camera, sombras, ambiente, L, A);
+    this.cena.montar(camera, instancias, ambiente, L, A);
+    this.cena.pintar(ctx);
+    this.desenharParticulas(ctx, camera, L, A);
+    desenharLuzes(ctx, camera, luzes, L, A);
+
+    if (ambiente.chuva) this.desenharChuva(ctx, L, A, ambiente.chuva);
+    if (ambiente.tonalidade) {
+      ctx.save();
+      ctx.globalAlpha = ambiente.forcaTonalidade || 0.1;
+      ctx.fillStyle = corTexto(ambiente.tonalidade);
+      ctx.fillRect(0, 0, L, A);
+      ctx.restore();
+    }
+    if (camera.modo === 'cabine') {
+      const arranjo = this.hud.arranjoDe(p, L, A);
+      // Os espelhos são renderizados ANTES de a cabine ser pintada: a cabine
+      // desenha a moldura e cola a imagem dentro dela, e a imagem tem que estar
+      // pronta na hora. Quem decide se vale o custo é o ajuste de qualidade.
+      this.retrovisores.atualizar(p, camera, arranjo,
+        (q, c, op) => this.montarQuadro(q, c, ambiente, op),
+        this.progresso.ajustes.qualidade);
+      desenharCabine(ctx, p, this.entrada, arranjo, this.retrovisores, L, A, this.tempoReal);
+    }
+
+    vinheta(ctx, L, A);
+
+    if (this.estado === 'correndo' || this.estado === 'pausa') {
+      this.hud.desenhar(ctx, p, this.entrada, this.progresso.ajustes);
+    }
+  }
+
+  /**
+   * Tudo o que entra na cena desta câmera: props do bairro, trânsito, escolta e
+   * o carro do jogador.
+   *
+   * Isto é uma função e não um trecho solto do desenho porque o retrovisor
+   * precisa montar a MESMA cena de outro ponto de vista. Sem ela, o espelho ou
+   * repetiria a peneira inteira copiada, ou mostraria um mundo diferente do que
+   * se vê pelo pára-brisa — e espelho que mostra outro mundo é pior do que
+   * espelho que não mostra nada.
+   *
+   * @param opcoes.alcance      corta o que estiver além disso (0 = sem corte)
+   * @param opcoes.incluirJogador  força o carro do jogador na cena
+   */
+  montarQuadro(p, camera, ambiente, opcoes = {}) {
     const instancias = [];
     const sombras = [];
     const luzes = [];
+    const alcance = opcoes.alcance || 0;
 
     // Peneira antes de montar a cena.
     //
@@ -678,6 +729,7 @@ class Jogo {
         const raio = prop.raio || 4;
         const adiante = rx * camera.fx + rz * camera.fz;
         if (adiante < -raio - 6) continue;
+        if (alcance && adiante > alcance + raio) continue;
         if (adiante > raio + 2) {
           if (raio < adiante * 0.0035) continue;
           const lateral = Math.abs(rx * camera.dx + rz * camera.dz);
@@ -713,8 +765,10 @@ class Jogo {
       luzes.push({ x: e.x, y: 2.3, z: e.z, raio: 0.7, cor: 0xffa53a, forca: 0.45 });
     }
 
-    // O carro do jogador só aparece quando a câmera está fora dele.
-    const dentroDoCarro = camera.modo === 'cabine' || camera.modo === 'capo';
+    // O carro do jogador só aparece quando a câmera está fora dele — e o
+    // espelho é justamente uma câmera fora dele, por isso o `incluirJogador`.
+    const dentroDoCarro = (camera.modo === 'cabine' || camera.modo === 'capo')
+      && !opcoes.incluirJogador;
     if (!dentroDoCarro) {
       empilharCarro(instancias, sombras, luzes, {
         corpo: p.corpo, x: p.carro.x, z: p.carro.z, angulo: p.carro.angulo,
@@ -731,29 +785,7 @@ class Jogo {
       }
     }
 
-    desenharSombras(ctx, camera, sombras, ambiente, L, A);
-    this.cena.montar(camera, instancias, ambiente, L, A);
-    this.cena.pintar(ctx);
-    this.desenharParticulas(ctx, camera, L, A);
-    desenharLuzes(ctx, camera, luzes, L, A);
-
-    if (ambiente.chuva) this.desenharChuva(ctx, L, A, ambiente.chuva);
-    if (ambiente.tonalidade) {
-      ctx.save();
-      ctx.globalAlpha = ambiente.forcaTonalidade || 0.1;
-      ctx.fillStyle = corTexto(ambiente.tonalidade);
-      ctx.fillRect(0, 0, L, A);
-      ctx.restore();
-    }
-    if (camera.modo === 'cabine') {
-      desenharCabine(ctx, p, this.entrada, this.hud.arranjoDe(p, L, A), camera, L, A, this.tempoReal);
-    }
-
-    vinheta(ctx, L, A);
-
-    if (this.estado === 'correndo' || this.estado === 'pausa') {
-      this.hud.desenhar(ctx, p, this.entrada, this.progresso.ajustes);
-    }
+    return { instancias, sombras, luzes };
   }
 
   desenharParticulas(ctx, camera, L, A) {

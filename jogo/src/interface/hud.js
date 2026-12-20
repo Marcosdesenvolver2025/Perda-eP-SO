@@ -167,26 +167,14 @@ export class Hud {
           y: A - (A - consoleCentral.topo) * 0.22,
           altura: (A - consoleCentral.topo) * 0.52,
         },
-        // Os três retrovisores. O de dentro pendurado no teto, os de porta nas
-        // pontas do pára-brisa. Aqui só a moldura; quem pinta o que se vê neles
-        // é o espelho de verdade, com a cena renderizada de novo.
-        retrovisores: {
-          central: {
-            largura: Math.min(L * 0.175, A * 0.30),
-            altura: Math.min(A * 0.085, L * 0.05),
-            x: L * 0.52, y: A * 0.052,
-          },
-          esquerdo: {
-            largura: Math.min(L * 0.115, A * 0.21),
-            altura: Math.min(A * 0.135, L * 0.08),
-            x: L * 0.045, y: painelTopo - A * 0.20,
-          },
-          direito: {
-            largura: Math.min(L * 0.115, A * 0.21),
-            altura: Math.min(A * 0.135, L * 0.08),
-            x: L * 0.955, y: painelTopo - A * 0.20,
-          },
-        },
+        // Os três retrovisores. `x` é o MEIO de cada um.
+        //
+        // O central não fica no meio da tela: ele mora na linha de centro do
+        // carro, e o motorista — que está em L*0,30 — vê essa linha à direita
+        // dele. Ficar no meio da tela também brigaria com o relógio do HUD, que
+        // mora ali. Os de porta ficam rente às colunas, na altura em que a
+        // janela encontra o painel.
+        retrovisores: retrovisoresDaCabine(L, A, painelTopo),
         // Na cabine o painel do carro é o painel DO CARRO, com velocímetro e
         // conta-giros de verdade: o mostradorzinho do HUD não é desenhado.
         mostrador: { raio: 0, x: 0, y: 0 },
@@ -976,6 +964,34 @@ export function botao(ctx, area, texto, ativo, escala, cor, tamanhoFonte = 13) {
   ctx.fillStyle = '#ffffff';
   ctx.fillText(texto, cx, cy);
   ctx.restore();
+}
+
+/**
+ * Onde ficam os três espelhos na cabine.
+ *
+ * O central é deitado (uns 3,7 para 1, que é a proporção de um espelho interno
+ * de carro popular) e os de porta são um pouco mais largos que altos. Os três
+ * encolhem junto com a tela, mas nunca passam de uma fração da largura: espelho
+ * grande demais tapa a rua, que é o que o jogador precisa ver.
+ */
+function retrovisoresDaCabine(L, A, painelTopo) {
+  const larguraCentral = Math.min(L * 0.145, A * 0.26);
+  const larguraPorta = Math.min(L * 0.105, A * 0.20);
+  const alturaPorta = larguraPorta * 0.72;
+  // Os espelhos de porta ficam RENTE ao painel, com o pé escondido atrás dele.
+  // É onde eles aparecem de dentro de um carro — e é também o que tira os dois
+  // de cima do botão de câmera, que mora no canto de cima da tela.
+  const yPorta = painelTopo - alturaPorta * 0.88;
+  return {
+    central: {
+      largura: larguraCentral,
+      altura: larguraCentral * 0.27,
+      x: L * 0.675,
+      y: A * 0.028,
+    },
+    esquerdo: { largura: larguraPorta, altura: alturaPorta, x: L * 0.085, y: yPorta },
+    direito: { largura: larguraPorta, altura: alturaPorta, x: L * 0.915, y: yPorta },
+  };
 }
 
 function recortar(ctx, texto, largura) {

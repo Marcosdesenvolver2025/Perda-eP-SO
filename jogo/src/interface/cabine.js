@@ -71,11 +71,14 @@ const PEGADA_DIREITA = -Math.PI / 6;
  * `arranjo` vem do HUD: é o mesmo que decide onde fica a área de toque do
  * volante, então o aro desenhado e o aro que o dedo pega são o mesmo aro.
  */
-export function desenharCabine(ctx, partida, entrada, arranjo, camera, L, A, tempo) {
+export function desenharCabine(ctx, partida, entrada, arranjo, retrovisores, L, A, tempo) {
   if (!arranjo.naCabine) return;
   const tons = tonsDaCabine(partida);
 
   carcaca(ctx, partida, arranjo, tons, L, A);
+  // Os espelhos ficam colados no vidro e nas colunas: vão logo depois da
+  // carcaça, antes do painel, para o painel passar por cima do pé da moldura.
+  if (retrovisores) retrovisores.desenhar(ctx, arranjo, tons);
   painel(ctx, arranjo, tons, L, A);
   quadroDeInstrumentos(ctx, partida, arranjo, tons, tempo);
   consoleCentral(ctx, arranjo, tons, L, A);

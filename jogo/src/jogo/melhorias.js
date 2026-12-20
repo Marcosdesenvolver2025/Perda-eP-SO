@@ -126,6 +126,13 @@ export function fichaMelhorada(modelo, niveis) {
   if (freio > 0) {
     f.forcaFreio = f.forcaFreio * (1 + freio * 0.15);
     f.freioMotor = f.freioMotor * (1 + freio * 0.06);
+    // "Trava menos" virou verdade literal: do nível 3 em diante o kit vem com
+    // ABS. E isso importa de um jeito que não importava antes, porque agora a
+    // roda que trava DESLIZA, e borracha deslizando segura uns 76% do que
+    // segura borracha no pico. Sem ABS, pinça mais forte que o chão aguenta não
+    // para mais curto — para mais LONGO, e é exatamente por isso que o ABS foi
+    // inventado. Um freio reforçado sem ABS é um freio que trava antes.
+    if (freio >= 3) f.abs = true;
   }
 
   if (pneu > 0) {

@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 
 import {
   criarCarro, passo, bater, cantos, paraKmh, trocarMarcha, limiteDoEixo,
+  gestoDeAlavanca,
+  sincronizarRodas,
 } from '../src/jogo/fisica.js';
 import { CARROS, carroPorId } from '../src/jogo/carros.js';
 import { normalizarAngulo } from '../src/nucleo/matematica.js';
@@ -161,13 +163,27 @@ test('pista escorregadia: o carro vira menos e o pneu escorrega mais', () => {
   // Medir o deslize pela velocidade lateral engana: com pouca aderência o
   // carro subesterça, sai quase reto e a lateral fica PEQUENA. O que se sente
   // é outra coisa — ele obedece menos ao volante, e o pneu canta.
+  //
+  // Duas armadilhas, as duas aprendidas no dia em que a física virou quatro
+  // rodas de verdade:
+  //
+  //   1. Os dois carros têm que ENTRAR na curva na mesma velocidade. Deixando
+  //      cada um acelerar por conta própria, o da chuva chega a 33 km/h e o do
+  //      seco a 51 — e aí o do seco escorrega mais só porque está pedindo
+  //      muito mais do pneu. Mesma armadilha do teste de frenagem logo abaixo.
+  //   2. O volante não pode ir até o batente. No batente os dois estão MUITO
+  //      além do pico de aderência, os dois deslizam o tempo todo, e a conta
+  //      satura igual nos dois. O que separa chuva de seco é a faixa do meio:
+  //      um volante em que o pneu seco ainda aguenta e o molhado já não.
   const medir = (atrito) => {
     const carro = criarCarro(carroPorId('diplomata').ficha);
-    for (let i = 0; i < 720; i++) passo(carro, FUNDO, 1 / 120, { atrito });
+    carro.vx = 22;
+    carro.marcha = 4;
+    sincronizarRodas(carro);
     const anguloInicial = carro.angulo;
     let escorregou = 0;
     for (let i = 0; i < 240; i++) {
-      passo(carro, { ...PARADO, acelerador: 0.5, volante: 1 }, 1 / 120, { atrito });
+      passo(carro, { ...PARADO, acelerador: 0.5, volante: 0.6 }, 1 / 120, { atrito });
       escorregou += carro.derrapando;
     }
     return {
@@ -428,5 +444,288 @@ test('a baliza continua obediente: devagar o carro segue o volante', () => {
     const virou = Math.abs(normalizarAngulo(carro.angulo - antes));
     assert.ok(virou > 0.3,
       `${modelo.nome}: em dois segundos de manobra o carro só virou ${virou.toFixed(2)} rad`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// QUATRO RODAS DE VERDADE
+//
+// O que esta parte protege é tudo o que a física de bicicleta não conseguia
+// fazer: uma roda travar e a outra não, o pneu perder o pico, a embreagem
+// patinar, o volante dar volta inteira, e o carro escorregar para o lado CERTO.
+// ---------------------------------------------------------------------------
+
+/**
+ * O SINAL DA DERRAPAGEM.
+ *
+ * Irmão do teste do volante lá em cima, e pelo mesmo motivo. A física antiga
+ * calculava a guinada tratando `vy` como velocidade para a esquerda e depois
+ * levava o carro para o mundo tratando `vy` como velocidade para a direita. Os
+ * dois sinais trocados em lugares diferentes, e nenhum teste pegava, porque
+ * todos mediam `Math.abs(vy)`. Resultado: derrapagem para o lado errado.
+ */
+test('derrapando para a esquerda, o carro anda para a esquerda no mundo', () => {
+  for (const anguloInicial of [0, 1.1, -2.4, 3.0]) {
+    // `direita(a) = (cos a, -sen a)` — a referência é a do próprio código.
+    const direitaX = Math.cos(anguloInicial);
+    const direitaZ = -Math.sin(anguloInicial);
+
+    for (const [rotulo, lateral, esperado] of [['esquerda', 6, -1], ['direita', -6, 1]]) {
+      const carro = criarCarro(carroPorId('diplomata').ficha, { x: 0, z: 0 }, anguloInicial);
+      carro.vx = 20;
+      carro.vy = lateral;
+      sincronizarRodas(carro);
+      for (let i = 0; i < 12; i++) passo(carro, PARADO, 1 / 120);
+      const desvio = carro.x * direitaX + carro.z * direitaZ;
+      assert.equal(Math.sign(desvio), esperado,
+        `escorregando para a ${rotulo} em ${anguloInicial.toFixed(2)} rad, `
+        + `o carro andou ${desvio.toFixed(3)} m para a direita do motorista`);
+    }
+  }
+});
+
+test('o aro dá volta inteira e as rodas seguem', () => {
+  const carro = criarCarro(carroPorId('pipoca').ficha);
+  for (let i = 0; i < 240; i++) passo(carro, { ...PARADO, volante: 1 }, 1 / 120);
+  assert.ok(carro.aroVolante > Math.PI * 1.9,
+    `no batente o aro tem que estar perto de 360° (está em ${(carro.aroVolante * 57.3).toFixed(0)}°)`);
+  // Volante para a direita, rodas para a direita, e `esterco` é positivo-para-a-esquerda.
+  assert.ok(carro.esterco < -0.3, 'com o aro no batente as rodas têm que estar viradas');
+
+  // E volta ao centro quando o comando volta.
+  for (let i = 0; i < 240; i++) passo(carro, PARADO, 1 / 120);
+  assert.ok(Math.abs(carro.aroVolante) < 0.05, 'soltando, o aro tem que voltar ao centro');
+  assert.ok(Math.abs(carro.esterco) < 0.02, 'e as rodas com ele');
+});
+
+test('Ackermann: a roda de dentro vira mais que a de fora', () => {
+  const carro = criarCarro(carroPorId('diplomata').ficha);
+  for (let i = 0; i < 240; i++) passo(carro, { ...PARADO, volante: 1 }, 1 / 120);
+  // Virando para a direita, a de dentro é a DIREITA.
+  assert.ok(Math.abs(carro.estercoDireita) > Math.abs(carro.estercoEsquerda) * 1.03,
+    `a roda de dentro tem que virar mais `
+    + `(${carro.estercoDireita.toFixed(3)} contra ${carro.estercoEsquerda.toFixed(3)})`);
+});
+
+test('sem ABS a roda trava; com ABS ela continua girando', () => {
+  const frear = (abs) => {
+    const ficha = { ...carroPorId('diplomata').ficha, abs };
+    const carro = criarCarro(ficha);
+    carro.vx = 25;
+    carro.marcha = 5;
+    sincronizarRodas(carro);
+    let travou = 0;
+    const partiu = carro.distancia;
+    for (let i = 0; i < 1200 && carro.vx > 1; i++) {
+      passo(carro, { ...PARADO, freio: 1 }, 1 / 120);
+      if (carro.rodas.some((r) => Math.abs(r.omega) < 0.5)) travou++;
+    }
+    return { travou, distancia: carro.distancia - partiu };
+  };
+  const sem = frear(false);
+  const com = frear(true);
+  assert.ok(sem.travou > 20, 'freio no fundo sem ABS tem que travar roda');
+  assert.ok(com.travou < sem.travou / 3, 'o ABS existe justamente para não travar');
+  assert.ok(com.distancia < sem.distancia,
+    `com ABS tem que parar mais curto (${com.distancia.toFixed(1)} m contra ${sem.distancia.toFixed(1)} m)`);
+});
+
+test('roda travada não vira o carro', () => {
+  // A lição inteira do ABS numa linha: borracha deslizando não escolhe direção.
+  const virar = (freio) => {
+    const carro = criarCarro(carroPorId('diplomata').ficha);
+    carro.vx = 25;
+    carro.marcha = 5;
+    sincronizarRodas(carro);
+    const antes = carro.angulo;
+    for (let i = 0; i < 90; i++) passo(carro, { ...PARADO, volante: 1, freio }, 1 / 120);
+    return Math.abs(normalizarAngulo(carro.angulo - antes));
+  };
+  assert.ok(virar(1) < virar(0) * 0.8,
+    'com as rodas travadas o carro tem que obedecer bem menos ao volante');
+});
+
+test('a roda de tração patina na arrancada em piso ruim', () => {
+  const carro = criarCarro(carroPorId('trovao').ficha);
+  let patinou = false;
+  for (let i = 0; i < 180; i++) {
+    passo(carro, { ...PARADO, acelerador: 1 }, 1 / 120, { atrito: 0.55 });
+    // Tração traseira: as rodas 2 e 3 giram, o carro não acompanha.
+    const rodaNoAr = carro.rodas[2].omega * carro.ficha.raioRoda;
+    if (rodaNoAr > carro.vx + 2) patinou = true;
+  }
+  assert.ok(patinou, 'motor forte em piso ruim tem que patinar a roda, não disparar');
+  assert.ok(carro.derrapando > 0.2, 'e isso tem que aparecer como derrapagem para o som e a fumaça');
+});
+
+test('as rodas não giram ao contrário com o freio no fundo', () => {
+  const carro = criarCarro(carroPorId('pipoca').ficha);
+  carro.vx = 18;
+  sincronizarRodas(carro);
+  for (let i = 0; i < 600; i++) {
+    passo(carro, { ...PARADO, freio: 1 }, 1 / 120);
+    for (const roda of carro.rodas) {
+      assert.ok(roda.omega >= -1e-6, `roda girando para trás com o freio: ${roda.omega}`);
+    }
+  }
+});
+
+test('na ré as rodas giram para trás', () => {
+  const carro = criarCarro(carroPorId('pipoca').ficha, { x: 0, z: 0 }, 0);
+  for (let i = 0; i < 360; i++) {
+    passo(carro, { ...PARADO, acelerador: 0.6, sentido: -1 }, 1 / 120);
+  }
+  assert.ok(carro.vx < -1, 'a ré tem que dar velocidade negativa');
+  for (const roda of carro.rodas) {
+    assert.ok(roda.omega < 0, 'de ré, as quatro rodas giram para trás');
+  }
+  assert.ok(carro.rotacaoReal > carro.ficha.marchaLenta * 0.8,
+    'e o motor continua girando para o lado certo, que é o único lado que ele tem');
+});
+
+test('o carro rasteja em D e fica parado com o freio', () => {
+  // É a manobra inteira: baliza se faz com o pé fora do acelerador. Carro de
+  // câmbio faz isso na embreagem, automático faz no conversor, e sem isso não
+  // existe autoescola.
+  const rastejar = (comandos) => {
+    const carro = criarCarro(carroPorId('diplomata').ficha);
+    for (let i = 0; i < 480; i++) passo(carro, { ...PARADO, ...comandos }, 1 / 120);
+    return carro;
+  };
+  const solto = rastejar({});
+  assert.ok(paraKmh(solto.vx) > 3, `em D e sem pedal nenhum o carro tem que rastejar `
+    + `(ficou em ${paraKmh(solto.vx).toFixed(1)} km/h)`);
+  assert.ok(paraKmh(solto.vx) < 16, 'mas rastejar é passo de fila, não é andar');
+
+  assert.equal(rastejar({ freio: 1 }).vx, 0, 'com o freio pisado ele fica parado');
+  assert.ok(Math.abs(rastejar({ neutro: true }).vx) < 0.2, 'e no neutro não anda');
+});
+
+test('a embreagem patina na largada e cola quando o carro anda', () => {
+  const carro = criarCarro(carroPorId('pipoca').ficha);
+  passo(carro, { ...PARADO, acelerador: 1, cambio: 'manual' }, 1 / 120);
+  assert.ok(carro.embreagem < 0.9, 'parado, a embreagem tem que estar patinando');
+  simular(carro, { ...PARADO, acelerador: 1, cambio: 'manual' }, 3);
+  assert.ok(carro.embreagem > 0.98, 'com o carro andando ela tem que estar colada');
+  assert.ok(carro.patinandoEmbreagem < 0.2, 'e parar de patinar');
+});
+
+test('o motor não morre, nem no pior caso', () => {
+  for (const modelo of CARROS) {
+    const carro = criarCarro(modelo.ficha);
+    if (modelo.ficha.marchaLenta <= 0) continue;   // elétrico não tem o que morrer
+    carro.marcha = modelo.ficha.relacoes.length;   // última marcha, parado
+    simular(carro, { ...PARADO, acelerador: 1, cambio: 'manual' }, 5);
+    assert.ok(carro.rotacaoReal > modelo.ficha.marchaLenta * 0.5,
+      `${modelo.nome} afogou de vez: ${carro.rotacaoReal.toFixed(0)} rpm`);
+  }
+});
+
+test('trocar de marcha põe a mão na alavanca, e ela volta', () => {
+  const carro = criarCarro(carroPorId('pipoca').ficha);
+  simular(carro, { ...FUNDO, cambio: 'manual' }, 4);
+  assert.equal(carro.maoNaMarcha, 0, 'antes da troca a mão está nas duas no volante');
+
+  trocarMarcha(carro, 1);
+  assert.equal(carro.gestoTipo, 'marcha');
+  assert.equal(carro.gestoDirecao, 1, 'subir marcha empurra a alavanca para frente');
+  simular(carro, { ...FUNDO, cambio: 'manual' }, 0.25);
+  assert.ok(carro.maoNaMarcha > 0.5, 'no meio do gesto a mão está na alavanca');
+  simular(carro, { ...FUNDO, cambio: 'manual' }, 0.6);
+  assert.equal(carro.maoNaMarcha, 0, 'e depois volta para o volante');
+  assert.equal(carro.gestoTipo, 'nenhum');
+
+  trocarMarcha(carro, -1);
+  assert.equal(carro.gestoDirecao, -1, 'descer marcha puxa a alavanca para trás');
+
+  gestoDeAlavanca(carro, 'R');
+  assert.equal(carro.gestoTipo, 're', 'engatar a ré é outro gesto: aperta e puxa');
+});
+
+test('o volante devolve torque, e ele fica leve quando o pneu larga', () => {
+  const medir = (atrito) => {
+    const carro = criarCarro(carroPorId('diplomata').ficha);
+    carro.vx = 22;
+    carro.marcha = 4;
+    sincronizarRodas(carro);
+    let pico = 0;
+    for (let i = 0; i < 240; i++) {
+      passo(carro, { ...PARADO, volante: 1 }, 1 / 120, { atrito });
+      pico = Math.max(pico, Math.abs(carro.torqueVolante));
+    }
+    return { pico, fim: Math.abs(carro.torqueVolante) };
+  };
+  const seco = medir(1.04);
+  assert.ok(seco.pico > 0.02, 'virando a 80 km/h a mão tem que sentir alguma coisa');
+  assert.ok(seco.fim < seco.pico,
+    'passado o pico de aderência o volante tem que aliviar — é o aviso de que vai largar');
+});
+
+test('acelerar no meio da curva custa curva', () => {
+  // A elipse de atrito, sentida pelo motorista: o mesmo volante, na mesma
+  // velocidade, vira menos com o pé no fundo, porque o pneu que empurra está
+  // gastando atrito empurrando e sobra menos para virar.
+  //
+  // O carro é de tração DIANTEIRA de propósito. Num tração traseira o mesmo
+  // fenômeno aparece do outro lado — o pneu que perde aderência é o de trás, a
+  // traseira sai e o carro GIRA mais, não menos. Os dois são a mesma elipse; a
+  // diferença é qual ponta larga primeiro, e é por isso que tração dianteira
+  // subesterça acelerando e traseira sobresterça. Aqui mede-se a ponta cujo
+  // sintoma é ângulo menor.
+  const virar = (acelerador) => {
+    const carro = criarCarro(carroPorId('alvorada').ficha);
+    carro.vx = 24;
+    carro.marcha = 3;
+    sincronizarRodas(carro);
+    const antes = carro.angulo;
+    for (let i = 0; i < 150; i++) {
+      passo(carro, { ...PARADO, volante: 0.8, acelerador }, 1 / 120);
+    }
+    return Math.abs(normalizarAngulo(carro.angulo - antes));
+  };
+  assert.ok(virar(1) < virar(0.1),
+    'com o pé no fundo o tração dianteira tem que fazer uma curva mais aberta');
+});
+
+test('num tração traseira acelerar no meio da curva solta a traseira', () => {
+  // A outra ponta da mesma elipse, e o motivo de um Opala ser outro bicho.
+  const deslizar = (acelerador) => {
+    const carro = criarCarro(carroPorId('trovao').ficha);
+    carro.vx = 24;
+    carro.marcha = 3;
+    sincronizarRodas(carro);
+    let pico = 0;
+    for (let i = 0; i < 150; i++) {
+      passo(carro, { ...PARADO, volante: 0.8, acelerador }, 1 / 120);
+      pico = Math.max(pico, Math.max(carro.rodas[2].uso, carro.rodas[3].uso));
+    }
+    return pico;
+  };
+  assert.ok(deslizar(1) > deslizar(0.1) * 1.2,
+    'pé no fundo no meio da curva tem que fazer o pneu traseiro largar');
+});
+
+test('nada vira NaN depois de um quarto de hora de abuso', () => {
+  const carro = criarCarro(carroPorId('faisca').ficha);
+  for (let i = 0; i < 120 * 60; i++) {
+    const comandos = {
+      acelerador: i % 7 < 4 ? 1 : 0,
+      freio: i % 13 < 3 ? 1 : 0,
+      volante: Math.sin(i / 11) * (i % 5 === 0 ? 1 : 0.3),
+      mao: i % 97 < 12,
+      sentido: i % 601 < 60 ? -1 : 1,
+      neutro: i % 211 < 8,
+      cambio: i % 2 ? 'manual' : 'auto',
+    };
+    passo(carro, comandos, 1 / 120, { atrito: 0.5 + 0.6 * ((i % 300) / 300) });
+    if (i % 83 === 0) trocarMarcha(carro, i % 166 === 0 ? 1 : -1);
+    if (i % 311 === 0) bater(carro, 1, 0, 1, 12);
+  }
+  for (const campo of ['x', 'z', 'angulo', 'vx', 'vy', 'giro', 'esterco', 'rotacaoReal',
+    'omegaMotor', 'aroVolante', 'derrapando', 'dano', 'combustivel']) {
+    assert.ok(Number.isFinite(carro[campo]), `${campo} virou ${carro[campo]}`);
+  }
+  for (const roda of carro.rodas) {
+    assert.ok(Number.isFinite(roda.omega) && Number.isFinite(roda.carga), 'roda com número inválido');
   }
 });

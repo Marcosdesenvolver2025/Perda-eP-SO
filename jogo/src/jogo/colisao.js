@@ -5,7 +5,7 @@
 // retângulos não se tocam, eles não se tocam. Se não existe, a MENOR dessas
 // sobreposições é exatamente por onde empurrar para separar os dois.
 
-import { bater } from './fisica.js';
+import { bater, paraMundo, paraCorpo } from './fisica.js';
 import { limitar } from '../nucleo/matematica.js';
 
 function caixaDe(x, z, largura, comprimento, guinada) {
@@ -106,9 +106,8 @@ export function resolverColisoes(carro, colisores, aoBater) {
     // solver empurrava para fora, o motor empurrava de volta, e o carro se
     // destruía sozinho parado ali em doze segundos. Raspar a mureta de lado
     // tem que custar velocidade, não lataria.
-    const seno = Math.sin(carro.angulo), cosseno = Math.cos(carro.angulo);
-    const mundoX = -seno * carro.vx + cosseno * carro.vy;
-    const mundoZ = -cosseno * carro.vx - seno * carro.vy;
+    const movimento = paraMundo(carro.angulo, carro.vx, carro.vy);
+    const mundoX = movimento.x, mundoZ = movimento.z;
     const aproximacao = mundoX * toque.nx + mundoZ * toque.nz;
 
     // E mesmo uma aproximação de verdade só conta uma vez a cada carência: um
@@ -125,8 +124,9 @@ export function resolverColisoes(carro, colisores, aoBater) {
         const perde = aproximacao * 1.02;
         const px = mundoX - perde * toque.nx;
         const pz = mundoZ - perde * toque.nz;
-        carro.vx = -seno * px - cosseno * pz;
-        carro.vy = cosseno * px - seno * pz;
+        const corpo = paraCorpo(carro.angulo, px, pz);
+        carro.vx = corpo.vx;
+        carro.vy = corpo.vy;
       }
       carro.vx *= 0.86;
       carro.vy *= 0.86;

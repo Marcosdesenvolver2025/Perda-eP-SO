@@ -15,7 +15,9 @@ import { gerarMapa, marcarChao } from './motor/mapa.js';
 import { LUZ } from './motor/paleta.js';
 import { construirCarro } from './motor/modelos.js';
 
-import { criarCarro, passo as passoFisica, trocarMarcha } from './jogo/fisica.js';
+import {
+  criarCarro, passo as passoFisica, trocarMarcha, gestoDeAlavanca,
+} from './jogo/fisica.js';
 import { carroPorId } from './jogo/carros.js';
 import { fichaMelhorada, niveisDe, comprarMelhoria } from './jogo/melhorias.js';
 import { clima, atritoDe } from './jogo/clima.js';
@@ -394,6 +396,11 @@ class Jogo {
     }
     // A posição da alavanca vai junto com a partida: é ela que confirma a
     // vaga no modo estacionamento, e a missão não enxerga a entrada.
+    // Mexer nela é um ATO: a mão sai do volante e vai lá. Quem anota o gesto é
+    // aqui, e não a entrada, para o núcleo continuar sem saber que existe carro.
+    if (this.entrada.cambioPosicao !== p.cambioPosicao) {
+      gestoDeAlavanca(carro, this.entrada.cambioPosicao);
+    }
     p.cambioPosicao = this.entrada.cambioPosicao;
     p.piso = pisoEm(p.mundo, carro.x, carro.z);
     const foraDoAsfalto = p.piso !== 'asfalto' && p.piso !== 'calcada';

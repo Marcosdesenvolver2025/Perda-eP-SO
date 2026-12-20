@@ -57,7 +57,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'classico',
-      raio: 0.98, espessura: 0.055,
+      raio: 0.98, espessura: 0.072,
       corAro: 0xf2ece0, corRaio: 0xe8e1d2, corCubo: 0xc9a227, corDetalhe: 0xb08b1e,
       raios: 2, buzinaAnel: true, emblema: 'besouro',
       apelido: 'Marfim de duas pernas',
@@ -111,7 +111,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'tres-raios',
-      raio: 0.82, espessura: 0.062,
+      raio: 0.82, espessura: 0.088,
       corAro: 0x23262b, corRaio: 0x33383f, corCubo: 0x1a1d21, corDetalhe: 0xe5533d,
       raios: 3, aperto: true, emblema: 'milho',
       apelido: 'Três pernas de fábrica',
@@ -165,7 +165,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'pastilha',
-      raio: 0.96, espessura: 0.050,
+      raio: 0.96, espessura: 0.072,
       corAro: 0x2d3138, corRaio: 0x5a616b, corCubo: 0x454c56, corDetalhe: 0x8fd6a6,
       raios: 2, emblema: 'estrela',
       apelido: 'Pastilha de buzina atravessada',
@@ -219,7 +219,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'quatro-raios',
-      raio: 0.94, espessura: 0.068,
+      raio: 0.94, espessura: 0.084,
       corAro: 0x7a4b22, corRaio: 0xd8d3c6, corCubo: 0x2a2d31, corDetalhe: 0xc8b06a,
       raios: 4, madeira: true, emblema: 'escudo',
       apelido: 'Aro de madeira, quatro raios',
@@ -273,7 +273,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'onibus',
-      raio: 1.12, espessura: 0.048,
+      raio: 1.12, espessura: 0.062,
       corAro: 0xefe6d2, corRaio: 0xefe6d2, corCubo: 0x8a6b3d, corDetalhe: 0xc0392b,
       raios: 5, furos: true, emblema: 'pao',
       apelido: 'Prato de ônibus, cinco raios',
@@ -327,7 +327,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'off-road',
-      raio: 1.00, espessura: 0.090,
+      raio: 1.00, espessura: 0.108,
       corAro: 0x5b3a1e, corRaio: 0x2b2b2b, corCubo: 0x1c1c1c, corDetalhe: 0xd9a441,
       raios: 3, costura: true, corCostura: 0xe8c987, aperto: true, emblema: 'chifre',
       apelido: 'Couro grosso, costura à vista',
@@ -382,7 +382,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'duplo',
-      raio: 0.86, espessura: 0.066,
+      raio: 0.86, espessura: 0.082,
       corAro: 0xf2b134, corRaio: 0x2b2b2b, corCubo: 0x1a1a1a, corDetalhe: 0xf2b134,
       raios: 4, furos: true, tubular: true, emblema: 'duna',
       apelido: 'Tubular vazado, amarelo de obra',
@@ -437,7 +437,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'manopla',
-      raio: 1.14, espessura: 0.044,
+      raio: 1.14, espessura: 0.060,
       corAro: 0x3a4049, corRaio: 0x565d68, corCubo: 0x1d2127, corDetalhe: 0xc9803a,
       raios: 2, furos: true, emblema: 'engrenagem',
       apelido: 'Prato grande, com manopla',
@@ -493,7 +493,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'fenda',
-      raio: 0.84, espessura: 0.080,
+      raio: 0.84, espessura: 0.100,
       corAro: 0x5a3a20, corRaio: 0x9aa0a8, corCubo: 0x15181c, corDetalhe: 0xdfe4e9,
       raios: 3, costura: true, corCostura: 0xc99a5e, emblema: 'chama',
       apelido: 'Três raios de fenda, aro de couro',
@@ -547,7 +547,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'esportivo',
-      raio: 0.78, espessura: 0.072,
+      raio: 0.78, espessura: 0.096,
       corAro: 0x14161a, corRaio: 0x202329, corCubo: 0x0d0e11, corDetalhe: 0xf0c419,
       raios: 3, aroBaixoReto: true, marcador: true, corMarcador: 0xe03131,
       costura: true, corCostura: 0xf0c419, aperto: true, emblema: 'raio',
@@ -604,7 +604,7 @@ export const CARROS = [
     },
     volante: {
       estilo: 'yoke',
-      raio: 0.88, espessura: 0.078,
+      raio: 0.88, espessura: 0.092,
       corAro: 0x1c2026, corRaio: 0x262b33, corCubo: 0x11141a, corDetalhe: 0x34d1bf,
       raios: 2, aroBaixoReto: true, aroTopoAberto: true, aperto: true, emblema: 'onda',
       apelido: 'Manche: nem é um círculo',

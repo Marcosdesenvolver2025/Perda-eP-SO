@@ -7,7 +7,7 @@
 // retrato do carro: o Besouro tem um aro de marfim de dois raios, a picape tem
 // couro costurado, o elétrico tem um manche que nem redondo é.
 
-import { desenharVolante } from '../jogo/volante.js';
+import { desenharVolante, achatamentoDoVolante } from '../jogo/volante.js';
 import { tonalizar } from '../nucleo/matematica.js';
 import { paraKmh } from '../jogo/fisica.js';
 import {
@@ -80,7 +80,10 @@ export class Hud {
    */
   arranjoDe(partida, L, A) {
     const modo = partida.camera.modo;
-    const chave = `${L}x${A}:${modo}`;
+    // O carro entra na chave porque a cabine mede o aro pela ficha DELE: o
+    // volante do caminhão é maior e mais deitado que o do popular, e com ele
+    // mudam o quadro de instrumentos e o console inteiros.
+    const chave = `${L}x${A}:${modo}:${partida.modelo.id}`;
     if (this.arranjoGuardado && this.arranjoGuardado.chave === chave) {
       return this.arranjoGuardado.valor;
     }
@@ -113,30 +116,65 @@ export class Hud {
       // encavala no outro em tela nenhuma. Medir cada peça da borda da tela foi
       // o erro da primeira cabine: o aro passava por cima do velocímetro e a
       // alavanca ia parar no meio do pára-brisa.
-      const painelTopo = Math.round(A * 0.54);
-      const raioRelogio = Math.min(A * 0.088, L * 0.047);
-      const instrumentos = {
-        x: L * 0.30,
-        y: painelTopo + raioRelogio * 1.12,
-        raio: raioRelogio,
-      };
-      // Aro redondo visto de trás do banco é uma elipse. É este achatamento que
-      // faz o volante parecer deitado à frente em vez de colado na tela.
-      const achatamento = 0.62;
-      const raioVolante = Math.min(L * 0.15, A * 0.285);
+      // A cabine é montada como a de um carro de verdade visto do banco: a
+      // câmera está na cabeça do motorista, então o VOLANTE fica no meio da
+      // tela — não num canto — com o console à direita dele, a porta à esquerda
+      // e as janelas laterais nas duas pontas. Tudo o mais desce de duas linhas
+      // só: a borda de cima do painel e o aro do volante.
+      const painelTopo = Math.round(A * 0.545);
+
+      // O VOLANTE manda no arranjo, não o contrário — num carro o aro fica na
+      // frente do painel, e é pela JANELA dele, entre o arco de cima e o cubo,
+      // que o motorista lê o painel. Então primeiro se mede o aro; o quadro de
+      // instrumentos vai depois, dentro dessa janela.
+      //
+      // Tamanho: um volante de 37 cm a 60 cm dos olhos ocupa uns 34° do campo
+      // de visão, que nesta tela dá pouco mais de um terço da largura. Maior
+      // que isso vira parede; menor vira brinquedo.
+      const raioVolante = Math.min(L * 0.21, A * 0.385);
+      // Achatamento: a perspectiva do aro, que vem da inclinação da coluna de
+      // direção DESTE carro. O volante continua redondo; quem o deita é a
+      // câmera. Em caminhão a coluna é bem mais deitada e o aro vira prato.
+      const achatamento = achatamentoDoVolante(partida.modelo.volante);
+      const fichaDoVolante = partida.modelo.volante;
+      // O ARO de verdade não tem o raio do arranjo: tem o raio do arranjo vezes
+      // o da ficha — o volante do caminhão é maior que o do popular, e é essa
+      // medida, não a do arranjo, que diz onde a mão do motorista pega. Sem ela
+      // as mãos do carro de volante pequeno ficam boiando fora do aro.
+      // Com um teto: o volante do caminhão é grande de verdade, mas passando
+      // de um quarto da largura da tela ele deixa de ser volante e vira parede.
+      const raioDoAro = Math.min(raioVolante * (fichaDoVolante.raio || 1), L * 0.225);
       const volante = {
         raio: raioVolante,
-        x: instrumentos.x,
-        // Encostado embaixo do quadro: o 1,52 é a meia-altura do quadro (1,3)
-        // mais uma folga. É isso que garante que o topo do aro passe RENTE ao
-        // quadro e não por cima do velocímetro, em qualquer tamanho de tela.
-        y: instrumentos.y + raioRelogio * 1.52 + raioVolante * achatamento,
+        raioDoAro,
+        espessuraDoAro: raioDoAro * (fichaDoVolante.espessura || 0.06) * 2,
+        // Quase no meio, um fio à esquerda: é o que sobra de espaço para o
+        // console e a alavanca caberem à direita sem encavalar no aro.
+        x: L * 0.455,
+        // O centro do aro fica abaixo do meio da tela e um terço do volante
+        // some atrás da borda inferior — que é exatamente o que o motorista vê
+        // do banco: ninguém enxerga a parte de baixo do próprio volante.
+        y: A * 0.905,
         achatamento,
       };
+
+      // O quadro de instrumentos, na janela do volante: entre o arco de cima do
+      // aro e o alto do cubo, centrado na mesma coluna de direção. São DOIS
+      // mostradores lado a lado — conta-giros e velocímetro —, que é o que tem
+      // num painel de carro de passeio.
+      const altoDaJanela = volante.y - raioDoAro * achatamento + raioDoAro * 0.2;
+      const altoDoCubo = volante.y - raioDoAro * achatamento * 0.33;
+      const raioRelogio = Math.min((altoDoCubo - altoDaJanela) * 0.46, L * 0.062);
+      const instrumentos = {
+        x: volante.x,
+        y: (altoDaJanela + altoDoCubo) / 2,
+        raio: raioRelogio,
+        separacao: raioRelogio * 1.14,
+      };
       const consoleCentral = {
-        x0: volante.x + raioVolante * 1.12,
-        x1: Math.min(L * 0.72, volante.x + raioVolante * 2.15),
-        topo: painelTopo + A * 0.185,
+        x0: volante.x + raioVolante * 0.98,
+        x1: Math.min(L * 0.80, volante.x + raioVolante * 1.62),
+        topo: painelTopo + A * 0.13,
       };
       const pedais = {
         largura: larguraPedal,
@@ -159,11 +197,14 @@ export class Hud {
         cambio: {
           largura: larguraCambio,
           alturaLetra,
-          x: consoleCentral.x0 + (consoleCentral.x1 - consoleCentral.x0) * 0.1,
+          // A canaleta fica do lado de FORA da alavanca, longe do volante: o
+          // braço direito do motorista passa por cima do console para chegar ao
+          // aro, e do lado de dentro ele tapava justamente a letra da marcha.
+          x: consoleCentral.x0 + (consoleCentral.x1 - consoleCentral.x0) * 0.72,
           y: consoleCentral.topo + (A - consoleCentral.topo) * 0.12,
         },
         alavancaDeMarcha: {
-          x: consoleCentral.x0 + (consoleCentral.x1 - consoleCentral.x0) * 0.68,
+          x: consoleCentral.x0 + (consoleCentral.x1 - consoleCentral.x0) * 0.26,
           y: A - (A - consoleCentral.topo) * 0.22,
           altura: (A - consoleCentral.topo) * 0.52,
         },
@@ -975,22 +1016,25 @@ export function botao(ctx, area, texto, ativo, escala, cor, tamanhoFonte = 13) {
  * grande demais tapa a rua, que é o que o jogador precisa ver.
  */
 function retrovisoresDaCabine(L, A, painelTopo) {
-  const larguraCentral = Math.min(L * 0.145, A * 0.26);
-  const larguraPorta = Math.min(L * 0.105, A * 0.20);
-  const alturaPorta = larguraPorta * 0.72;
-  // Os espelhos de porta ficam RENTE ao painel, com o pé escondido atrás dele.
-  // É onde eles aparecem de dentro de um carro — e é também o que tira os dois
-  // de cima do botão de câmera, que mora no canto de cima da tela.
-  const yPorta = painelTopo - alturaPorta * 0.88;
+  const larguraCentral = Math.min(L * 0.165, A * 0.30);
+  const larguraPorta = Math.min(L * 0.105, A * 0.195);
+  const alturaPorta = larguraPorta * 0.76;
+  // Os espelhos de porta ficam DENTRO das janelas laterais, na metade de baixo
+  // — que é onde eles aparecem de dentro de um carro: você olha pela janela e
+  // vê o espelho preso na porta, não um retângulo flutuando no painel.
+  const yPorta = painelTopo - alturaPorta * 1.18;
   return {
     central: {
       largura: larguraCentral,
-      altura: larguraCentral * 0.27,
-      x: L * 0.675,
-      y: A * 0.028,
+      altura: larguraCentral * 0.26,
+      // No teto, à direita do cronômetro do HUD: no meio da tela ele cairia em
+      // cima do relógio da partida, e no carro o espelho fica mesmo um pouco à
+      // direita da cabeça de quem dirige.
+      x: L * 0.645,
+      y: A * 0.022,
     },
-    esquerdo: { largura: larguraPorta, altura: alturaPorta, x: L * 0.085, y: yPorta },
-    direito: { largura: larguraPorta, altura: alturaPorta, x: L * 0.915, y: yPorta },
+    esquerdo: { largura: larguraPorta, altura: alturaPorta, x: L * 0.072, y: yPorta },
+    direito: { largura: larguraPorta, altura: alturaPorta, x: L * 0.928, y: yPorta },
   };
 }
 

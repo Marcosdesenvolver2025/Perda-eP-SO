@@ -49,7 +49,7 @@ export class Hud {
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
 
-    const arranjo = this.arranjo(partida, escala, L, A, margem);
+    const arranjo = this.arranjoDe(partida, L, A);
 
     this.cartaoDaMissao(ctx, partida, escala, margem);
     this.relogio(ctx, partida, escala, L, margem);
@@ -70,15 +70,130 @@ export class Hud {
    * Onde cada peça do painel fica. O volante e o mostrador andam juntos: são
    * um conjunto de instrumentos, e o carro no meio da tela precisa ficar livre.
    */
+  /**
+   * O arranjo do quadro, guardado para a cabine usar o MESMO.
+   *
+   * A cabine desenha o volante antes do HUD (ele é parte da cena, não do
+   * painel) e precisa saber exatamente onde o aro vai ficar, senão o aro
+   * desenhado e o aro que o dedo pega ficam em lugares diferentes. Em vez de
+   * calcular duas vezes, calcula-se uma e guarda-se.
+   */
+  arranjoDe(partida, L, A) {
+    const modo = partida.camera.modo;
+    const chave = `${L}x${A}:${modo}`;
+    if (this.arranjoGuardado && this.arranjoGuardado.chave === chave) {
+      return this.arranjoGuardado.valor;
+    }
+    const escala = Math.min(L, A * 1.55) / 900;
+    const margem = Math.round(22 * escala);
+    const valor = this.arranjo(partida, escala, L, A, margem);
+    this.arranjoGuardado = { chave, valor };
+    return valor;
+  }
+
   arranjo(partida, escala, L, A, margem) {
-    // A mão DIREITA no volante, a ESQUERDA nos pedais — que é a arrumação dos
-    // jogos de dirigir de celular e a que o dedão alcança sem soltar o
-    // aparelho. Na cabine o volante cresce e desce, como quem está sentado
-    // atrás dele.
+    // Fora da cabine: a mão DIREITA no volante, a ESQUERDA nos pedais — que é a
+    // arrumação dos jogos de dirigir de celular e a que o dedão alcança sem
+    // soltar o aparelho.
+    //
+    // Dentro da cabine tudo TROCA DE LADO, e de propósito: ali o volante não é
+    // mais um controle no canto, é o volante do carro, e num carro brasileiro
+    // ele fica à esquerda. Volante do lado errado é a primeira coisa que
+    // denuncia cabine falsificada. Então na cabine o polegar esquerdo gira o
+    // aro, o direito trabalha nos pedais, e a alavanca fica no console entre os
+    // dois — que é onde ela fica no carro.
     const naCabine = partida.camera.modo === 'cabine';
-    const raioVolante = naCabine
-      ? Math.min(178 * escala, Math.min(L * 0.28, A * 0.40))
-      : Math.min(132 * escala, Math.min(L * 0.22, A * 0.34));
+    const larguraPedal = Math.min(96 * escala, L * 0.10);
+    const alturaPedal = Math.min(150 * escala, A * 0.40);
+
+    if (naCabine) {
+      // TODA a cabine desce de uma linha só: a borda de cima do painel. Capô do
+      // quadro de instrumentos, relógios, aro do volante, console e alavanca
+      // saem dessa linha, um encostado no outro — e é por isso que nenhum deles
+      // encavala no outro em tela nenhuma. Medir cada peça da borda da tela foi
+      // o erro da primeira cabine: o aro passava por cima do velocímetro e a
+      // alavanca ia parar no meio do pára-brisa.
+      const painelTopo = Math.round(A * 0.54);
+      const raioRelogio = Math.min(A * 0.088, L * 0.047);
+      const instrumentos = {
+        x: L * 0.30,
+        y: painelTopo + raioRelogio * 1.12,
+        raio: raioRelogio,
+      };
+      // Aro redondo visto de trás do banco é uma elipse. É este achatamento que
+      // faz o volante parecer deitado à frente em vez de colado na tela.
+      const achatamento = 0.62;
+      const raioVolante = Math.min(L * 0.15, A * 0.285);
+      const volante = {
+        raio: raioVolante,
+        x: instrumentos.x,
+        // Encostado embaixo do quadro: o 1,52 é a meia-altura do quadro (1,3)
+        // mais uma folga. É isso que garante que o topo do aro passe RENTE ao
+        // quadro e não por cima do velocímetro, em qualquer tamanho de tela.
+        y: instrumentos.y + raioRelogio * 1.52 + raioVolante * achatamento,
+        achatamento,
+      };
+      const consoleCentral = {
+        x0: volante.x + raioVolante * 1.12,
+        x1: Math.min(L * 0.72, volante.x + raioVolante * 2.15),
+        topo: painelTopo + A * 0.185,
+      };
+      const pedais = {
+        largura: larguraPedal,
+        altura: alturaPedal,
+        y: A - margem * 0.5 - alturaPedal,
+        xFreio: L - margem * 0.7 - larguraPedal * 2 - 10 * escala,
+        xAcelerador: L - margem * 0.7 - larguraPedal,
+      };
+      const alturaLetra = Math.min(32 * escala, (A - consoleCentral.topo) * 0.21);
+      const larguraCambio = Math.min(40 * escala, L * 0.042);
+      return {
+        naCabine,
+        painelTopo,
+        instrumentos,
+        consoleCentral,
+        volante,
+        pedais,
+        // A canaleta P R N D fica NO console, ao lado da alavanca — que é onde
+        // ela fica no carro, e não flutuando no pára-brisa.
+        cambio: {
+          largura: larguraCambio,
+          alturaLetra,
+          x: consoleCentral.x0 + (consoleCentral.x1 - consoleCentral.x0) * 0.1,
+          y: consoleCentral.topo + (A - consoleCentral.topo) * 0.12,
+        },
+        alavancaDeMarcha: {
+          x: consoleCentral.x0 + (consoleCentral.x1 - consoleCentral.x0) * 0.68,
+          y: A - (A - consoleCentral.topo) * 0.22,
+          altura: (A - consoleCentral.topo) * 0.52,
+        },
+        // Os três retrovisores. O de dentro pendurado no teto, os de porta nas
+        // pontas do pára-brisa. Aqui só a moldura; quem pinta o que se vê neles
+        // é o espelho de verdade, com a cena renderizada de novo.
+        retrovisores: {
+          central: {
+            largura: Math.min(L * 0.175, A * 0.30),
+            altura: Math.min(A * 0.085, L * 0.05),
+            x: L * 0.52, y: A * 0.052,
+          },
+          esquerdo: {
+            largura: Math.min(L * 0.115, A * 0.21),
+            altura: Math.min(A * 0.135, L * 0.08),
+            x: L * 0.045, y: painelTopo - A * 0.20,
+          },
+          direito: {
+            largura: Math.min(L * 0.115, A * 0.21),
+            altura: Math.min(A * 0.135, L * 0.08),
+            x: L * 0.955, y: painelTopo - A * 0.20,
+          },
+        },
+        // Na cabine o painel do carro é o painel DO CARRO, com velocímetro e
+        // conta-giros de verdade: o mostradorzinho do HUD não é desenhado.
+        mostrador: { raio: 0, x: 0, y: 0 },
+      };
+    }
+
+    const raioVolante = Math.min(132 * escala, Math.min(L * 0.22, A * 0.34));
     // O volante fica no canto e sai um pouco da tela, como num carro de
     // verdade visto de cima — mas só um pouco: cortado demais ele deixa de
     // parecer um aro e vira um risco no canto.
@@ -86,10 +201,9 @@ export class Hud {
       raio: raioVolante,
       x: L - margem - raioVolante * 0.55,
       y: A - raioVolante * 0.40,
+      achatamento: 1,
     };
 
-    const larguraPedal = Math.min(96 * escala, L * 0.10);
-    const alturaPedal = Math.min(150 * escala, A * 0.40);
     const pedais = {
       largura: larguraPedal,
       altura: alturaPedal,
@@ -118,6 +232,7 @@ export class Hud {
       volante,
       pedais,
       cambio,
+      alavancaDeMarcha: null,
       mostrador: {
         raio: raioMostrador,
         x: pedais.xAcelerador + larguraPedal + raioMostrador + 16 * escala,
@@ -552,33 +667,43 @@ export class Hud {
     // --- alavanca P R N D, à direita ---------------------------------------
     this.alavanca(ctx, entrada, carro, escala, cambio);
 
-    // --- volante, à direita -------------------------------------------------
+    // --- volante -------------------------------------------------------------
+    // A área de toque é a mesma em qualquer câmera; o que muda é quem desenha.
+    // Na cabine o aro já foi pintado junto com o painel, no lugar de volante e
+    // com as mãos em cima dele — desenhá-lo de novo aqui poria dois volantes na
+    // tela, e o do HUD por cima dos braços.
     entrada.areaVolante = { x: v.x, y: v.y, raio: v.raio };
-    ctx.save();
-    ctx.globalAlpha = 0.25;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(v.x, v.y + v.raio * 0.92, v.raio * 0.85, v.raio * 0.18, 0, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    desenharVolante(ctx, partida.modelo.volante, {
-      x: v.x, y: v.y, raio: v.raio,
-      // O ARO gira mais do que o dedo. O curso do controle é curto de
-      // propósito (54°), mas um aro que anda 54° no batente parece parado —
-      // e volante que parece parado é volante que a pessoa acha quebrado.
-      // Multiplicar só o desenho dá o giro que o olho espera sem mexer no
-      // controle: 2,2 põe o batente em 120°, quase meia volta.
-      angulo: entrada.volanteVisual * 2.2,
-      alfa: 0.96,
-      destaque: entrada.arrasto ? 1 : 0,
-    });
+    if (!arranjo.naCabine) {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.ellipse(v.x, v.y + v.raio * 0.92, v.raio * 0.85, v.raio * 0.18, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      desenharVolante(ctx, partida.modelo.volante, {
+        x: v.x, y: v.y, raio: v.raio,
+        // O ARO gira mais do que o dedo. O curso do controle é curto de
+        // propósito (54°), mas um aro que anda 54° no batente parece parado —
+        // e volante que parece parado é volante que a pessoa acha quebrado.
+        // Aqui fora o giro é o de `carro.aroVolante` reduzido, para o aro caber
+        // no canto sem o desenho virar um borrão de raios girando.
+        angulo: carro.aroVolante * 0.33,
+        alfa: 0.96,
+        destaque: entrada.arrasto ? 1 : 0,
+      });
+    }
 
     // --- câmbio manual: duas abas encostadas no volante ---------------------
     const manual = entrada.comandos.cambio === 'manual' && carro.ficha.relacoes.length > 1;
     if (manual) {
       const l = Math.min(84 * escala, L * 0.09);
       const h = Math.min(40 * escala, A * 0.105);
-      const x = v.x - v.raio - l - 10 * escala;
+      // Encostadas no volante quando ele está no canto; na cabine, encostadas
+      // nos pedais, que são quem mudou de lado.
+      const x = arranjo.naCabine
+        ? pedais.xFreio - l - 10 * escala
+        : v.x - v.raio - l - 10 * escala;
       entrada.areaSobeMarcha = { x, y: A - margem * 0.5 - h * 2 - 8 * escala, largura: l, altura: h };
       entrada.areaDesceMarcha = { x, y: A - margem * 0.5 - h, largura: l, altura: h };
       const naHora = carro.rotacao > carro.ficha.rotacaoTroca && carro.sentido > 0;

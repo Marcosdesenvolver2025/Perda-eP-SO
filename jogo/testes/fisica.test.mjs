@@ -487,8 +487,12 @@ test('derrapando para a esquerda, o carro anda para a esquerda no mundo', () => 
 test('o aro dá volta inteira e as rodas seguem', () => {
   const carro = criarCarro(carroPorId('pipoca').ficha);
   for (let i = 0; i < 240; i++) passo(carro, { ...PARADO, volante: 1 }, 1 / 120);
-  assert.ok(carro.aroVolante > Math.PI * 1.9,
-    `no batente o aro tem que estar perto de 360° (está em ${(carro.aroVolante * 57.3).toFixed(0)}°)`);
+  assert.ok(carro.aroVolante > Math.PI * 2.4,
+    `no batente o aro tem que estar perto de 450° (está em ${(carro.aroVolante * 57.3).toFixed(0)}°)`);
+  // E tem que passar LONGE de uma volta fechada: aro no batente parecendo reto
+  // é o que fazia o volante parecer quebrado.
+  assert.ok(Math.abs(carro.aroVolante % (Math.PI * 2)) > 0.6,
+    'no batente o aro não pode cair em cima de uma volta fechada');
   // Volante para a direita, rodas para a direita, e `esterco` é positivo-para-a-esquerda.
   assert.ok(carro.esterco < -0.3, 'com o aro no batente as rodas têm que estar viradas');
 

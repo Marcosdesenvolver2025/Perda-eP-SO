@@ -74,7 +74,16 @@ const RELAXACAO = 0.5;
  * motorista desenhado na cabine gira. Era isto que faltava: o volante antigo
  * balançava uns 50° e pronto.
  */
-export const ARO_TOTAL = Math.PI * 2;
+// Quanto o ARO gira de centro ao batente: uma volta e um quarto, 450°.
+//
+// É a medida de um carro de rua de verdade (2,5 voltas de batente a batente), e
+// resolve um problema que 360° criava: no batente o aro ficava EXATAMENTE onde
+// começou, e um volante que parece reto com as rodas todas viradas é volante
+// que a pessoa acha quebrado. Em 450° o batente mostra o aro a 90° — torto, sem
+// chance de dúvida. Mudar isto não mexe na direção: o esterço é a FRAÇÃO do
+// batente, e a velocidade do aro escala junto, então o tempo até o batente e o
+// ângulo das rodas continuam os mesmos. É só o desenho que gira mais.
+export const ARO_TOTAL = Math.PI * 2.5;
 
 const FE = 0, FD = 1, TE = 2, TD = 3;       // frente/trás, esquerda/direita
 
